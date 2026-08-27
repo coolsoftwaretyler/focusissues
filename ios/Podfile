@@ -1,3 +1,7 @@
+# Build React Native core from source so patches/ (patch-package) take effect;
+# the default prebuilt xcframework ignores node_modules sources.
+ENV['RCT_USE_PREBUILT_RNCORE'] = '0'
+
 # Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(

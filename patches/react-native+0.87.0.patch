@@ -1,0 +1,28 @@
+diff --git a/node_modules/react-native/React/Fabric/Mounting/ComponentViews/Text/RCTParagraphComponentView.mm b/node_modules/react-native/React/Fabric/Mounting/ComponentViews/Text/RCTParagraphComponentView.mm
+index 500c081..7665757 100644
+--- a/node_modules/react-native/React/Fabric/Mounting/ComponentViews/Text/RCTParagraphComponentView.mm
++++ b/node_modules/react-native/React/Fabric/Mounting/ComponentViews/Text/RCTParagraphComponentView.mm
+@@ -138,6 +138,23 @@ - (void)updateState:(const State::Shared &)state oldState:(const State::Shared &
+   _textView.state = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(state);
+   [_textView setNeedsDisplay];
+   [self setNeedsLayout];
++
++  // If the displayed text changed, notify the accessibility system so it
++  // re-queries this container's accessibility elements. Without this,
++  // assistive technologies keep a stale snapshot: VoiceOver reads the
++  // previous text on the next focus, and — because `accessibilityElements`
++  // rebuilds its provider (and thus its element objects) on the next query —
++  // the element VoiceOver has focused is invalidated, which corrupts the
++  // element walk. Posting with a nil argument does not move focus. Gated on
++  // an actual content change so ordinary re-renders (which create new shadow
++  // nodes but identical text) do not interrupt in-progress speech.
++  if (state && oldState) {
++    const auto &newData = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(state)->getData();
++    const auto &oldData = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(oldState)->getData();
++    if (!newData.attributedString.isContentEqual(oldData.attributedString)) {
++      UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
++    }
++  }
+ }
+ 
+ - (void)updateLayoutMetrics:(const LayoutMetrics &)layoutMetrics
